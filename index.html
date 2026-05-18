@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Missão Impossível: Protocolo Sudoku - Final</title>
+    <style>
+        :root {
+            --mi-red: #d32f2f;
+            --entity-color: #00ffcc;
+            --text-light: #f5f5f5;
+            --grid-border: #444;
+            --cell-bg: rgba(15, 15, 15, 0.9);
+            --cell-active-bg: rgba(40, 40, 40, 0.95);
+            --cell-selected: rgba(211, 47, 47, 0.7);
+        }
+
+        * { box-sizing: border-box; }
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #000; color: var(--text-light);
+            overflow: hidden; display: flex; justify-content: center; align-items: center;
+        }
+
+        /* Telas Responsivas */
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            background-size: contain; background-position: center; background-repeat: no-repeat;
+            background-color: #000;
+        }
+        .screen.active { display: flex; }
+
+        #splash-screen { background-image: url('Tela_inicial.jpg'); }
+        #rules-screen, #game-screen { background-image: url('Background.jpg'); }
+        #gameover-screen { background-image: url('Game_over.jpg'); }
+        #victory-screen { background-image: url('Vitoria.jpg'); }
+
+        /* Box de Regras */
+        .content-box {
+            background: rgba(0, 0, 0, 0.9);
+            padding: 30px; border: 3px solid var(--mi-red); border-radius: 15px;
+            width: 650px; max-width: 95%; text-align: center;
+        }
+
+        .dev-credits {
+            margin: 20px 0; padding-top: 15px; border-top: 2px solid #333;
+            font-size: 1.4rem; 
+            color: #fff;
+        }
+        .dev-credits b { color: var(--mi-red); text-transform: uppercase; font-weight: 900; font-size: 1.5rem; }
+
+        /* Layout do Jogo */
+        .game-layout {
+            display: flex; gap: 30px; align-items: flex-start;
+            background: rgba(0, 0, 0, 0.85); padding: 25px;
+            border-radius: 15px; border: 2px solid var(--mi-red);
+        }
+
+        .board-side { width: 450px; }
+        .info-side { width: 320px; display: flex; flex-direction: column; gap: 15px; }
+
+        /* HUD */
+        .hud-top { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+        #timer-display { font-size: 2.2rem; font-weight: bold; color: var(--mi-red); }
+
+        /* Avatar e Diálogo */
+        .comm-box {
+            width: 320px; border: 2px solid #333; background: #050505;
+            display: flex; flex-direction: column; align-items: center; padding: 10px;
+        }
+        .avatar-frame {
+            width: 200px; height: 200px; border: 1px solid #444;
+            background: #000; display: flex; justify-content: center; align-items: center;
+        }
+        .avatar-frame img { width: 100%; height: 100%; object-fit: cover; }
+
+        #dialogue-text {
+            margin-top: 10px; min-height: 60px; font-size: 0.85rem; font-weight: bold;
+            text-transform: uppercase; text-align: center; line-height: 1.2;
+        }
+
+        /* Objetivo e Ícone 300x300 */
+        .objective-display {
+            border: 2px solid var(--mi-red); background: #000; padding: 10px;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        #obj-label { color: var(--mi-red); font-size: 1.2rem; font-weight: 900; margin-bottom: 5px; }
+        #obj-title { font-size: 0.9rem; margin-bottom: 10px; color: #fff; }
+        
+        .big-icon-frame {
+            width: 300px; height: 300px; border: 1px solid #222;
+            display: flex; justify-content: center; align-items: center;
+        }
+        #big-icon { width: 100%; height: 100%; object-fit: contain; }
+
+        /* Sudoku Grid */
+        #sudoku-grid {
+            display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px;
+            background: #333; border: 3px solid #333; width: 450px; height: 450px;
+        }
+        .cell {
+            background: var(--cell-bg); display: flex; justify-content: center; align-items: center;
+            font-size: 1.4rem; font-weight: bold; cursor: pointer; color: #fff;
+        }
+        .cell.active-q { background: var(--cell-active-bg); }
+        .cell.locked { color: #333; cursor: not-allowed; }
+        .cell.selected { background: var(--cell-selected) !important; }
+
+        /* Estilo Entidade */
+        .entity-hidden { color: transparent !important; background: #001a1a !important; position: relative; }
+        .entity-hidden::after { content: '?'; color: var(--entity-color); position: absolute; }
+
+        /* Numpad */
+        #numpad { display: grid; grid-template-columns: repeat(9, 1fr); gap: 5px; margin-top: 15px; }
+        .n-btn { background: #111; border: 1px solid #444; color: #fff; padding: 15px 0; cursor: pointer; text-align: center; user-select: none; }
+        .n-btn:hover { background: var(--mi-red); }
+
+        /* Splash e Finais */
+        .press-start { margin-top: 60vh; border: 2px solid var(--entity-color); padding: 20px 40px; cursor: pointer; animation: blink 1.5s infinite; font-size: 1.5rem; }
+        @keyframes blink { 50% { opacity: 0; } }
+        .end-btn { margin-top: 75vh; background: var(--mi-red); color: #fff; padding: 15px 40px; border: none; cursor: pointer; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen" class="screen active">
+        <div class="press-start" onclick="showRules()">APERTE PARA INICIAR</div>
+    </div>
+
+    <div id="rules-screen" class="screen">
+        <div class="content-box">
+            <h1 style="font-size: 2rem;">Briefing de Missão</h1>
+            <div style="text-align: left; font-size: 1rem; color: #ccc;">
+                <p>• Resolva os 9 quadrantes em ordem sequencial.</p>
+                <p>• Erros custam <b>-3 segundos</b> de tempo.</p>
+                <p>• <b>A Entidade</b> ataca a cada 20s (10s no final).</p>
+                <p>• Quando concluir um quadrante, os números escondidos voltam a aparecer.</p>
+                <p>• Tempo total: <b>8 Minutos</b>.</p>
+            </div>
+            <div class="dev-credits">
+                DESENVOLVIDO POR:<br><br>
+                <b>Mauro Takashi</b><br>
+                <b>Rodrigo Lucca</b><br>
+                <b>Tacio Machado</b>
+            </div>
+            <button onclick="startGame()" style="padding: 15px 40px; background: var(--mi-red); color: #fff; border: none; cursor: pointer; font-weight: bold;">ACEITAR MISSÃO</button>
+        </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="game-layout">
+            <div class="board-side">
+                <div class="hud-top">
+                    <div><div style="color: var(--mi-red); font-weight: bold;">DEFCON STATUS</div><div id="timer-display">08:00</div></div>
+                </div>
+                <div id="sudoku-grid"></div>
+                <div id="numpad"></div>
+            </div>
+
+            <div class="info-side">
+                <div class="objective-display">
+                    <div id="obj-label">OBJETIVO</div>
+                    <div id="obj-title">CHAVE</div>
+                    <div class="big-icon-frame">
+                        <img id="big-icon" src="1icone.png">
+                    </div>
+                </div>
+
+                <div class="comm-box">
+                    <div class="avatar-frame">
+                        <img id="comm-avatar" src="entidade.gif">
+                    </div>
+                    <div id="dialogue-text" style="color: var(--mi-red);">A Entidade está monitorando sua presença...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameover-screen" class="screen">
+        <div id="fail-reason" style="background: rgba(0,0,0,0.8); padding: 10px; border: 1px solid var(--mi-red); color: #fff;"></div>
+        <button class="end-btn" onclick="location.reload()">REINICIAR PROTOCOLO</button>
+    </div>
+
+    <div id="victory-screen" class="screen">
+        <button class="end-btn" onclick="location.reload()">NOVA MISSÃO</button>
+    </div>
+
+    <script>
+        const solution = [
+            [5, 3, 4, 6, 7, 8, 9, 1, 2], [6, 7, 2, 1, 9, 5, 3, 4, 8], [1, 9, 8, 3, 4, 2, 5, 6, 7],
+            [8, 5, 9, 7, 6, 1, 4, 2, 3], [4, 2, 6, 8, 5, 3, 7, 9, 1], [7, 1, 3, 9, 2, 4, 8, 5, 6],
+            [9, 6, 1, 5, 3, 7, 2, 8, 4], [2, 8, 7, 4, 1, 9, 6, 3, 5], [3, 4, 5, 2, 8, 6, 1, 7, 9]
+        ];
+        const themes = ["Chave", "Sarcófago da entidade", "Pílula de veneno", "Porta aviões", "Localização do submarino", "Podkova Disk", "Cofre do apocalipse", "Bomba nuclear", "A Entidade"];
+        const entityQuotes = ["Suas escolhas já foram previstas.", "Cada movimento seu alimenta meu algoritmo.", "O Acerto Final é inevitável.", "Ethan, seu tempo está se esgotando.", "Eu sou o destino."];
+        const ethanHuntQuotes = ["Protocolo quebrado. Próximo alvo.", "Eu preciso desse acesso!", "Luther, garanta a conexão!", "Estamos quase lá!", "Não vamos parar agora."];
+
+        let timer = 480, activeQuad = 0, selected = null, gameLoop, entityLoop, gridData = [];
+
+        function showRules() {
+            document.getElementById('splash-screen').classList.remove('active');
+            document.getElementById('rules-screen').classList.add('active');
+        }
+
+        function startGame() {
+            document.getElementById('rules-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            generateGrid();
+            createNumpad();
+            updateHUD();
+            gameLoop = setInterval(() => {
+                timer--; updateTimer();
+                if (timer <= 0) endGame(false, "SISTEMA BLOQUEADO: TEMPO ESGOTADO.");
+            }, 1000);
+            startEntity();
+        }
+
+        function triggerComm(type, text) {
+            const avatar = document.getElementById('comm-avatar');
+            const box = document.getElementById('dialogue-text');
+            if(type === 'entity') {
+                avatar.src = 'entidade.gif';
+                box.style.color = '#d32f2f'; 
+                box.textContent = `[ENTIDADE]: ${text || entityQuotes[Math.floor(Math.random()*entityQuotes.length)]}`;
+            } else {
+                avatar.src = 'ethan.gif';
+                box.style.color = '#00ffcc'; 
+                box.textContent = `[ETHAN HUNT]: ${text || ethanHuntQuotes[Math.floor(Math.random()*ethanHuntQuotes.length)]}`;
+            }
+        }
+
+        function generateGrid() {
+            const gridEl = document.getElementById('sudoku-grid'); gridEl.innerHTML = '';
+            gridData = JSON.parse(JSON.stringify(solution));
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const quad = Math.floor(r/3)*3 + Math.floor(c/3);
+                    const cell = document.createElement('div');
+                    cell.className = 'cell'; cell.dataset.r = r; cell.dataset.c = c; cell.dataset.q = quad;
+                    const hide = [[0,1], [1,1], [2,0], [2,2]].some(p => p[0] === r%3 && p[1] === c%3);
+                    if (hide) { cell.textContent = ''; gridData[r][c] = 0; }
+                    else { cell.textContent = solution[r][c]; cell.style.color = "#888"; }
+                    cell.onclick = () => { if(quad === activeQuad) { if(selected) selected.classList.remove('selected'); selected = cell; cell.classList.add('selected'); }};
+                    gridEl.appendChild(cell);
+                }
+            }
+            refreshGrid();
+        }
+
+        function createNumpad() {
+            const pad = document.getElementById('numpad');
+            for(let i=1; i<=9; i++) {
+                const b = document.createElement('div'); b.className = 'n-btn'; b.textContent = i;
+                b.onclick = () => {
+                    if(!selected) return;
+                    const r = selected.dataset.r, c = selected.dataset.c;
+                    if(solution[r][c] === i) {
+                        gridData[r][c] = i; selected.textContent = i; selected.style.color = "#fff";
+                        selected.classList.remove('entity-hidden', 'selected'); selected = null;
+                        checkProgress();
+                    } else { timer -= 3; selected.style.background = "rgba(255,0,0,0.5)"; setTimeout(()=>selected.style.background="", 200); }
+                };
+                pad.appendChild(b);
+            }
+        }
+
+        function checkProgress() {
+            const qCells = Array.from(document.querySelectorAll(`.cell[data-q="${activeQuad}"]`));
+            if(qCells.every(c => gridData[c.dataset.r][c.dataset.c] !== 0)) {
+                // Nova regra implementada: remove a classe entity-hidden de todas as células do quadrante concluído
+                qCells.forEach(cell => cell.classList.remove('entity-hidden'));
+                
+                activeQuad++;
+                if(activeQuad > 8) endGame(true);
+                else {
+                    triggerComm('ethan');
+                    updateHUD(); refreshGrid();
+                }
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('obj-title').textContent = themes[activeQuad];
+            document.getElementById('big-icon').src = (activeQuad+1) + 'icone.png';
+        }
+
+        function updateTimer() {
+            const m = Math.floor(Math.max(0, timer)/60).toString().padStart(2,'0'), s = (Math.max(0, timer)%60).toString().padStart(2,'0');
+            document.getElementById('timer-display').textContent = `${m}:${s}`;
+        }
+
+        function refreshGrid() {
+            document.querySelectorAll('.cell').forEach(c => {
+                c.classList.remove('active-q', 'locked');
+                const q = parseInt(c.dataset.q);
+                if(q === activeQuad) c.classList.add('active-q');
+                else if(q > activeQuad) c.classList.add('locked');
+            });
+        }
+
+        function startEntity() {
+            const attack = () => {
+                const targets = Array.from(document.querySelectorAll(`.cell[data-q="${activeQuad}"]:not(.entity-hidden)`))
+                                     .filter(c => gridData[c.dataset.r][c.dataset.c] !== 0);
+                if(targets.length > 0) {
+                    const t = targets[Math.floor(Math.random()*targets.length)];
+                    t.classList.add('entity-hidden');
+                    triggerComm('entity');
+                }
+                if(document.querySelectorAll(`.cell[data-q="${activeQuad}"].entity-hidden`).length === 9) endGame(false, "ACESSO NEGADO: A ENTIDADE CORROMPEU TODO O QUADRANTE.");
+                else entityLoop = setTimeout(attack, activeQuad >= 7 ? 10000 : 20000);
+            };
+            entityLoop = setTimeout(attack, 20000);
+        }
+
+        function endGame(win, reason) {
+            clearInterval(gameLoop); clearTimeout(entityLoop);
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            if(win) document.getElementById('victory-screen').classList.add('active');
+            else { document.getElementById('gameover-screen').classList.add('active'); document.getElementById('fail-reason').textContent = reason; }
+        }
+    </script>
+</body>
+</html>
