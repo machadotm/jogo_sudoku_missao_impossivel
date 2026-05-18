@@ -19,7 +19,7 @@ Desenvolvido por:
 
 ## Jogar online
 
-Acesse: `https://<seu-usuario>.github.io/<nome-do-repositorio>/`
+Acesse: `https://machadotm.github.io/jogo_sudoku_missao_impossivel/`
 
 ## Estrutura do repositório
 
